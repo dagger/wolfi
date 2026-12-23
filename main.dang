@@ -27,6 +27,20 @@ type Wolfi {
     See https://twitter.com/ibuildthecloud/status/1721306361999597884
     """
     overlays: [Container!] = null,
+    """
+    Make apk work in the container: add the apk-tools package, configure
+    /etc/apk and record the installed packages in the apk database.
+
+    The install scripts of these packages still don't run, and apk treats the
+    packages as installed, so it doesn't run them later either.
+
+    Packages pinned to a version stay pinned in /etc/apk/world. The
+    extraRepositories are written to /etc/apk/repositories as given, including
+    any credentials in their URLs.
+
+    An overlay with its own apk database replaces the container's.
+    """
+    enableApk: Boolean = null,
   ): Container! {
     let noOverlays: [Container!]! = []
     let base = alpine(
@@ -35,6 +49,7 @@ type Wolfi {
       arch: arch,
       extraRepositories: extraRepositories,
       extraKeyUrls: extraKeyURLs,
+      enableApk: enableApk,
     ).container
     (overlays ?? noOverlays).reduce(base) { ctr, overlay => ctr.withDirectory("/", overlay.rootfs) }
   }
