@@ -34,4 +34,26 @@ type WolfiDev {
       null
     }
   }
+
+  """
+  With enableApk, apk adds and removes packages, and /lib stays the link to
+  usr/lib.
+  """
+  apkCheck: Void @check {
+    wolfi
+      .container(packages: ["curl"], enableApk: true)
+      .withExec(["sh", "-ec", """
+      test -x /usr/bin/curl
+      apk update
+      apk add jq
+      jq -n true
+      apk del curl
+      test ! -e /usr/bin/curl
+      changed=$(apk audit --system)
+      test -z "$changed" || { echo "$changed"; exit 1; }
+      test "$(readlink /lib)" = usr/lib
+      """])
+      .sync
+    null
+  }
 }
